@@ -28,6 +28,10 @@
 }
 .dark {
   --plane: oklch(0.07 0 0);
+  /* Homepage variant: a soft mint / pale green wash over the always-dark
+     page, replacing the neutral black `--background`. Kept dark enough that
+     the light foreground text stays readable; only the hue changes. */
+  --background: oklch(0.23 0.03 162);
 }
 
 html {
