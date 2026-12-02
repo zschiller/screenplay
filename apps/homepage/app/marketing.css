@@ -28,6 +28,17 @@
 }
 .dark {
   --plane: oklch(0.07 0 0);
+
+  /* Variant: a near-black charcoal page instead of the stock pure black
+     (@workspace/ui sets `--background`/`--card`/`--sidebar` to oklch(0 0 0)).
+     Kept well below the popover (0.175) and muted/secondary/accent (0.25)
+     fills so those raised surfaces still read a step lighter, and the white
+     `--foreground` keeps ample contrast. Card and sidebar move with it so
+     they stay flush with the page rather than inverting to a darker block. */
+  --background: oklch(0.16 0 0);
+  --card: oklch(0.16 0 0);
+  --card-foreground: oklch(1 0 0);
+  --sidebar: oklch(0.16 0 0);
 }
 
 html {
