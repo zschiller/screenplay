@@ -36,6 +36,14 @@ html {
   color-scheme: dark;
 }
 
+/* Variant: blush pink page backdrop. Only the page background changes; the
+   `--background` token (header bar, product excerpt panels) stays dark. The
+   hero stage paints its own `bg-background`, so it gets the same blush pink. */
+body,
+.hc-stage {
+  background-color: oklch(0.912 0.035 8);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .caret-blink {
     animation: caret-blink 1s steps(1, end) infinite;
