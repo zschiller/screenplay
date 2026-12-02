@@ -28,6 +28,9 @@
 }
 .dark {
   --plane: oklch(0.07 0 0);
+  /* Variant: a warm cream / off-white page background instead of the usual
+     near-black. Only the page background changes; layout and content stay. */
+  --background: oklch(0.965 0.016 85);
 }
 
 html {
