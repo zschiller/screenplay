@@ -26,8 +26,34 @@
   --comment: oklch(0.88 0.179 95);
   --plane: oklch(0.975 0 0);
 }
+
+/* Deep navy variant: retint the always-dark neutral ramp toward a deep blue
+   (hue ~264) instead of pure black/grey, keeping near-white text so contrast
+   stays strong. Scoped to the marketing site — this file is only imported by
+   the homepage layout, so the shared tokens (app, docs) are untouched. */
 .dark {
-  --plane: oklch(0.07 0 0);
+  --background: oklch(0.18 0.045 264);
+  --foreground: oklch(0.985 0.008 264);
+  --card: oklch(0.18 0.045 264);
+  --card-foreground: oklch(0.985 0.008 264);
+  --popover: oklch(0.25 0.05 264);
+  --popover-foreground: oklch(0.985 0.008 264);
+  --secondary: oklch(0.3 0.045 264);
+  --secondary-foreground: oklch(0.985 0.008 264);
+  --muted: oklch(0.3 0.045 264);
+  --muted-foreground: oklch(0.72 0.03 264);
+  --accent: oklch(0.3 0.045 264);
+  --accent-foreground: oklch(0.985 0.008 264);
+  --border: oklch(0.985 0 0 / 16%);
+  --input: oklch(0.985 0 0 / 16%);
+  --sidebar: oklch(0.18 0.045 264);
+  --sidebar-foreground: oklch(0.985 0.008 264);
+  --sidebar-accent: oklch(0.3 0.045 264);
+  --sidebar-accent-foreground: oklch(0.985 0.008 264);
+  --sidebar-border: oklch(0.985 0 0 / 16%);
+  /* The canvas plane behind the product excerpts sits a touch darker than the
+     page so framed excerpts still read as recessed surfaces. */
+  --plane: oklch(0.13 0.045 264);
 }
 
 html {
