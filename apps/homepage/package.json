@@ -14,6 +14,7 @@
     "test": "smart-quotes app components lib"
   },
   "dependencies": {
+    "@screenplay.space/knobs": "^0.2.0",
     "@workspace/ui": "workspace:*",
     "next": "16.3.8",
     "react": "^19.3.0",

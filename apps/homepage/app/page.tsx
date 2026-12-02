@@ -9,10 +9,12 @@ import { Features } from "@/components/marketing/site/features"
 import { OpenSource } from "@/components/marketing/site/open-source"
 import { Faq } from "@/components/marketing/site/faq"
 import { CTA } from "@/components/marketing/site/cta"
+import { FontSizeKnob } from "@/components/marketing/site/font-size-knob"
 
 export default function HomePage() {
   return (
     <div className="flex min-h-svh flex-col">
+      <FontSizeKnob />
       <Header />
       <main className="flex-1">
         <Hero />
