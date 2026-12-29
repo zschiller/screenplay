@@ -35,7 +35,7 @@ const app = (path: string, framework: string, port: number): DetectedApp => ({
 const APPS = [
   app("apps/app", "Next.js", 3000),
   app("apps/docs", "Next.js", 3001),
-  app("packages/skill-templates", "Vite", 5173),
+  app("packages/playground", "Vite", 5173),
 ]
 
 const monorepo = (): Promise<DetectRepoSettingsResult> =>

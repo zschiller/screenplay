@@ -161,6 +161,36 @@ describe("a Mockup's references on a canvas", () => {
     expect(text(out["skill:explore/template/runtime.js"]!.data)).toBe("app()")
   })
 
+  it("keeps saved pages working without exposing the old Skills", async () => {
+    const prefix = "skill:screenplay-design-"
+    const files = [
+      "exploration/exploration-runtime.js",
+      "audit/audit-runtime.js",
+      "audit/decisions-runtime.js",
+      "storybook/storybook-runtime.js",
+    ]
+    for (const file of files) {
+      const name = prefix + file.split("/")[0]
+      const script = prefix + file
+      const fonts = name + "/fonts.css"
+      const skill = name + "/SKILL.md"
+      const out = await resolve([script, fonts, skill])
+      expect(out[script]?.type).toBe("text/javascript")
+      expect(out[fonts]?.type).toBe("text/css")
+      expect(out[skill]).toBeNull()
+    }
+  })
+
+  it("respects a saved copy even when it omits a legacy file", async () => {
+    const name = "screenplay-design-audit"
+    await save(fx.canvas!, name, { "fonts.css": "custom" })
+    const fonts = `skill:${name}/fonts.css`
+    const script = `skill:${name}/audit-runtime.js`
+    const out = await resolve([fonts, script])
+    expect(text(out[fonts]!.data)).toBe("custom")
+    expect(out[script]).toBeNull()
+  })
+
   it("takes the Skill from the first source that has it: repo, canvas, account, App", async () => {
     appSkill("explore", { "a.css": "app", "b.css": "app", "c.css": "app" })
     await save(fx.account.get("user-1")!, "explore", {

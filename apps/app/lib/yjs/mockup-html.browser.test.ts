@@ -13,7 +13,6 @@ import {
   type MockupResources,
 } from "@/lib/mockup-refs"
 import { MOCKUP_RUNTIME_JS } from "@/lib/sandbox-bridge"
-import { appSkills } from "@/lib/skills"
 import { mockupSrcDoc } from "./mockup-html"
 
 // A Mockup page with `skill:` and `files:` references (#1643), built by
@@ -197,20 +196,12 @@ describe.skipIf(!CHROME)("a Mockup page with references", () => {
     expect(report.images).toEqual([0, 7])
     expect(requests).toEqual([])
   })
-  // The design templates' App Skill pages (#1646): a few KB that load their
-  // runtime from the Skill with a `skill:` reference, and their data and
-  // captures from the Mockup's folder (#1889).
-  const TEMPLATES = [
-    ["screenplay-design-exploration", "exploration-template.html"],
-    ["screenplay-design-audit", "audit-template.html"],
-    ["screenplay-design-audit", "decisions-template.html"],
-    ["screenplay-design-storybook", "storybook-template.html"],
-  ]
-
-  it.each(TEMPLATES)(
-    "renders the %s Skill's %s from its runtime",
-    async (skill, path) => {
-      const { html, resources, base } = templatePage(skill, path)
+  // Saved pages store their own markup, captures and data. Only the scripts
+  // and fonts still come from Screenplay (#1646, #1889).
+  it.each(["exploration", "audit", "decisions", "storybook"])(
+    "renders a saved %s page",
+    async (kind) => {
+      const { html, resources, base } = savedPage(kind)
       expect(Object.values(resources)).not.toContain(null)
       // Two references, whatever the data holds: no capture list
       expect(Object.keys(resources)).toHaveLength(2)
@@ -230,7 +221,6 @@ describe.skipIf(!CHROME)("a Mockup page with references", () => {
               report: true,
               text: app.textContent.length > 0,
               shots: shots.filter(function (w) { return w >= 0 }),
-              font: getComputedStyle(document.documentElement).fontFamily,
               faces: Array.from(document.fonts, (f) => f.family).sort(),
             }, "*")
           }, 20)
@@ -241,10 +231,7 @@ describe.skipIf(!CHROME)("a Mockup page with references", () => {
       expect(report.text).toBe(true)
       // Every capture the page shows loaded from its folder
       expect(report.shots).not.toContain(0)
-      // The runtime's styles: the page's font comes from its token block,
-      // and the faces from the Skill's fonts.css, as nothing loads from the
-      // network
-      expect(report.font).toContain("Instrument Sans")
+      // The page's fonts still load without a network connection.
       expect(report.faces).toEqual(
         expect.arrayContaining(["Geist Mono", "Instrument Sans", "Unbounded"])
       )
@@ -255,8 +242,6 @@ describe.skipIf(!CHROME)("a Mockup page with references", () => {
   // composer through `screenplay.draft`, and the controls hold still while
   // you step through states whose captures have different shapes.
   it("sends a storybook's notes to the chat and keeps its controls still", async () => {
-    const skill = "screenplay-design-storybook"
-    const files = appSkills.open(skill)!.files
     const shot = (w: number, h: number) =>
       "data:image/svg+xml;base64," +
       b64(
@@ -270,23 +255,14 @@ describe.skipIf(!CHROME)("a Mockup page with references", () => {
         {id:"tall",name:"Tall",set:{s:"Tall"},shots:{p:"${shot(400, 900)}"}},
         {id:"square",name:"Square",set:{s:"Square"},shots:{p:"${shot(600, 600)}"}}
       ];`
-    const html = files.find(
-      (f) => f.path === "storybook-template.html"
-    )!.content
-    const base = serveFolder("storybook-notes", data)
-    const runtime = files.find((f) => f.path === "storybook-runtime.js")!
+    const { html, resources, base } = savedPage("storybook", data)
     const doc = mockupSrcDoc(
       html,
       readFileSync(
         join(process.cwd(), "lib", "sandbox-bridge", "mockup-chat.js"),
         "utf8"
       ),
-      {
-        [`skill:${skill}/storybook-runtime.js`]: {
-          type: "text/javascript",
-          data: b64(runtime.content),
-        },
-      },
+      resources,
       base
     )
     await page.setViewportSize({ width: 1400, height: 900 })
@@ -336,16 +312,12 @@ describe.skipIf(!CHROME)("a Mockup page with references", () => {
   }, 20_000)
 
   /**
-   * Run an App Skill's template page as a Mockup whose chat has `question`
+   * Run a saved page as a Mockup whose chat has `question`
    * open about it, as the canvas tells the page, and record everything the
    * page posts to the canvas.
    */
-  async function onCanvas(
-    skill: string,
-    path: string,
-    question: Record<string, unknown>
-  ) {
-    const { html, resources, base } = templatePage(skill, path)
+  async function onCanvas(kind: string, question: Record<string, unknown>) {
+    const { html, resources, base } = savedPage(kind)
     const doc = mockupSrcDoc(html, MOCKUP_RUNTIME_JS, resources, base)
     await page.evaluate(
       ([srcdoc, question]) => {
@@ -384,8 +356,6 @@ describe.skipIf(!CHROME)("a Mockup page with references", () => {
   it.each([
     {
       template: "exploration",
-      skill: "screenplay-design-exploration",
-      path: "exploration-template.html",
       question: {
         question: "The first question",
         options: [{ label: "A: Short name" }, { label: "B: Short name" }],
@@ -396,8 +366,6 @@ describe.skipIf(!CHROME)("a Mockup page with references", () => {
     },
     {
       template: "audit",
-      skill: "screenplay-design-audit",
-      path: "audit-template.html",
       question: {
         question: "H1: The question in one line?",
         options: [{ label: "Option A" }, { label: "Option B" }],
@@ -407,8 +375,6 @@ describe.skipIf(!CHROME)("a Mockup page with references", () => {
     },
     {
       template: "decisions",
-      skill: "screenplay-design-audit",
-      path: "decisions-template.html",
       question: {
         question: "H1: Should the figures sell versions of one change?",
         options: [{ label: "Versions" }, { label: "Parallel tasks" }],
@@ -419,8 +385,8 @@ describe.skipIf(!CHROME)("a Mockup page with references", () => {
     },
   ])(
     "keeps the $template page’s picks until Send to chat drafts them all",
-    async ({ skill, path, question, picks, draft }) => {
-      const frame = await onCanvas(skill, path, { id: "call-1", ...question })
+    async ({ template, question, picks, draft }) => {
+      const frame = await onCanvas(template, { id: "call-1", ...question })
       for (const name of picks) {
         const radio = frame.getByRole("radio", { name }).first()
         await radio.click()
@@ -445,16 +411,12 @@ describe.skipIf(!CHROME)("a Mockup page with references", () => {
   // or the agent drives it), a pick stays on the page, which says to answer
   // in the chat.
   it("keeps the pick on the page while it can't reach the chat", async () => {
-    const frame = await onCanvas(
-      "screenplay-design-exploration",
-      "exploration-template.html",
-      {
-        id: "call-1",
-        question: "The first question",
-        options: [{ label: "A: Short name" }, { label: "B: Short name" }],
-        answerable: false,
-      }
-    )
+    const frame = await onCanvas("exploration", {
+      id: "call-1",
+      question: "The first question",
+      options: [{ label: "A: Short name" }, { label: "B: Short name" }],
+      answerable: false,
+    })
     const b = frame.getByRole("radio", { name: /^B · / }).first()
     await b.click()
     await expect.poll(() => b.isChecked()).toBe(true)
@@ -476,28 +438,57 @@ function serveFolder(name: string, data: string) {
   return `${origin}/mockups/${name}/r1/`
 }
 
-/**
- * An App Skill's template page as a Mockup folder's index.html, the Skill
- * files its references name, and the base of the folder that serves its
- * sample data as `data.js`.
- */
-function templatePage(skill: string, path: string) {
-  const files = appSkills.open(skill)!.files
-  const html = files.find((f) => f.path === path)!.content
-  const data = files.find(
-    (f) => f.path === path.replace("-template.html", "-data.js")
-  )!.content
-  const base = serveFolder(path.replace("-template.html", ""), data)
+// Minimal saved canvas content for the legacy renderers. These are the
+// fields exercised by the interaction tests above.
+const savedData: Record<string, string> = {
+  exploration: `
+    const PAGE={slug:"test",q:"First"}
+    const TODAY={facts:[],shots:[]}
+    const ROUNDS=[{n:2,feedback:"",questions:[
+      {key:"look",title:"The first question",options:[
+        {id:"A",name:"Short name",shots:[{p:"a.png"}]},
+        {id:"B",name:"Short name",shots:[]}
+      ]},
+      {key:"final",title:"Everything so far",options:[
+        {id:"P",name:"Combined",shots:[]}
+      ]}
+    ]}]`,
+  audit: `
+    const PAGE={slug:"test",title:"Audit",lede:[],links:[]}
+    const DEPTHS=[{key:"H",name:"Interaction"}], NOTICES=[], EXTRA=[]
+    const FINDINGS=[{id:"H1",sev:"med",title:"A decision",evidence:[],
+      call:{q:"The question in one line?",options:[
+        {id:"A",label:"Option A",rec:true},{id:"B",label:"Option B"}
+      ]}
+    }]`,
+  decisions: `
+    const PAGE={slug:"test",title:"Calls",links:[]}
+    const SURFACES=[{key:"site",name:"Site",qs:[{id:"H1",
+      t:"Should the figures sell versions of one change, or parallel tasks?",
+      o:[["Versions","One change"],["Parallel tasks","Two changes"]]
+    }]}]
+    const RUNS={site:[]}`,
+  storybook: `
+    const PAGE={slug:"test",round:1,title:"Part"}
+    const CONTROLS=[{key:"s",label:"Shape",values:["Wide"]}]
+    const STATES=[{id:"wide",name:"Wide",set:{s:"Wide"},shots:{p:"wide.png"}}]`,
+}
+
+function savedPage(kind: string, data = savedData[kind]!) {
+  const name = kind === "decisions" ? "audit" : kind
+  const skill = `screenplay-design-${name}`
+  const html = `<link rel="stylesheet" href="skill:${skill}/fonts.css">
+    <script src="data.js"></script><div id="app"></div>
+    <script src="skill:${skill}/${kind}-runtime.js"></script>`
   const resources: Record<string, MockupResources[string]> = {}
   for (const ref of mockupRefs(html)) {
     const parsed = parseMockupRef(ref)
-    const file =
-      parsed?.kind === "skill" && parsed.skill === skill
-        ? files.find((f) => f.path === parsed.path)
-        : undefined
-    resources[ref] = file
-      ? { type: mediaTypeFor(file.path, "text/plain"), data: b64(file.content) }
-      : null
+    if (parsed?.kind !== "skill") throw new Error(ref)
+    const path = join(process.cwd(), "lib", "legacy-mockups", parsed.path)
+    resources[ref] = {
+      type: mediaTypeFor(parsed.path, "text/plain"),
+      data: readFileSync(path).toString("base64"),
+    }
   }
-  return { html, resources, base }
+  return { html, resources, base: serveFolder(kind, data) }
 }
