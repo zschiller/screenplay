@@ -4,6 +4,8 @@ Date: 2026-10-04
 
 Status: Accepted (backfilled 2026-10-07)
 
+Update (2026-12-28). Screenplay no longer ships the three design skills. Existing Mockups can still load their scripts and fonts. The rules for page interactions and custom skills below still apply.
+
 ## Context
 
 The built-in design skills (exploration, audit, storybook) make pages: options

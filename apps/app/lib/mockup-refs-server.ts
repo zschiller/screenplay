@@ -1,5 +1,8 @@
 import "server-only"
 
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
+
 import { canvasFiles } from "@/lib/files"
 import { mediaTypeFor } from "@/lib/files/paths"
 import {
@@ -12,6 +15,18 @@ import type { RoomDoc } from "@/lib/room-access"
 import { chatSkillSources } from "@/lib/agent/chat-skill-sources"
 import { layerFileOf } from "@/lib/yjs/file-views"
 import { lastChangedBy } from "@/lib/canvas/layer-chat"
+
+// Saved pages already contain their HTML and data, but refer to these
+// assets by the old Skill names. Only the Mockup renderer needs them.
+const legacyAssets = new Set([
+  "screenplay-design-exploration/exploration-runtime.js",
+  "screenplay-design-exploration/fonts.css",
+  "screenplay-design-audit/audit-runtime.js",
+  "screenplay-design-audit/decisions-runtime.js",
+  "screenplay-design-audit/fonts.css",
+  "screenplay-design-storybook/storybook-runtime.js",
+  "screenplay-design-storybook/fonts.css",
+])
 
 /** A file a reference names: its media type and bytes. */
 export interface MockupRefFile {
@@ -83,7 +98,18 @@ export async function mockupRefSources(
   const skills = await chatSkillSources(room, chatId, opts.userId ?? null)
   return {
     async skillFile(name, path) {
-      const content = await skills.file(name, path)
+      let content = await skills.file(name, path)
+      if (
+        content === null &&
+        legacyAssets.has(`${name}/${path}`) &&
+        // A saved or repo Skill with this name wins for the entire folder.
+        (await skills.file(name, "SKILL.md")) === null
+      ) {
+        content = await readFile(
+          join(process.cwd(), "lib", "legacy-mockups", path),
+          "utf8"
+        )
+      }
       return content === null
         ? null
         : {

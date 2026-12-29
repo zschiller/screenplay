@@ -20,7 +20,7 @@ import {
 describe("Screenplay's own App Skills", () => {
   it("each fit, with their files, the size a saved skill may be", () => {
     // A saved copy of an App Skill keeps its files (#1642), so each must
-    // save whole. The design audit skill is closest to the limit.
+    // save whole.
     const all = [
       ...getSkillIndex().map((s) => appSkills.open(s.name)!),
       ...getSkillIndex("coordinator").map((s) =>
@@ -46,11 +46,21 @@ describe("App Skills by audience", () => {
     const names = getSkillIndex().map((s) => s.name)
 
     expect(names).toContain("screenplay-add-knob")
-    expect(names).toContain("screenplay-design-exploration")
+    expect(names).toContain("screenplay-share-state")
     expect(names).not.toContain("screenplay-try-variants")
     expect(getSkill("screenplay-try-variants")).toBeNull()
     expect(hasSkill("screenplay-try-variants")).toBe(false)
   })
+
+  it.each(["exploration", "audit", "storybook"])(
+    "keeps the retired %s Skill out of the prompt and tools",
+    (kind) => {
+      const name = `screenplay-design-${kind}`
+      expect(getSkillIndex().map((s) => s.name)).not.toContain(name)
+      expect(getSkill(name)).toBeNull()
+      expect(appSkills.open(name)).toBeNull()
+    }
+  )
 
   it("gives the Coordinator only its own Skills", () => {
     const names = getSkillIndex("coordinator").map((s) => s.name)

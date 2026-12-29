@@ -22,10 +22,8 @@ export default defineConfig([
   },
   appDesignRules,
   globalIgnores([
-    // The design templates' runtimes and sample data, built by
-    // packages/skill-templates
-    "lib/skills/**/*-runtime.js",
-    "lib/skills/**/*-data.js",
+    // Frozen scripts used by saved Mockups.
+    "lib/legacy-mockups/*.js",
     // Screenshot harness state, including the docs capture's built demo
     // site (screenshots/profile.ts; gitignored)
     ".screenshots/**",
